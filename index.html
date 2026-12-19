@@ -1,0 +1,539 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#07110f" />
+    <meta
+      name="description"
+      content="PPMe PingPong — 60 Second Shift. One tilting paddle, three moving beacons. Survive a full minute, light the top and side beacons, chain combos and chase a high score."
+    />
+    <title>PPMe PingPong — 60 Second Shift</title>
+    <link rel="icon" type="image/png" sizes="512x512" href="logo/ppme512.png" />
+    <link rel="apple-touch-icon" href="logo/ppme512.png" />
+    <link rel="stylesheet" href="styles.css" />
+    <script src="engine.js" defer></script>
+    <script src="render.js" defer></script>
+    <script src="game.js" defer></script>
+  </head>
+  <body>
+    <div class="pp-page">
+      <header class="pp-header">
+        <div class="pp-header-inner">
+          <a class="pp-brand" href="./" aria-label="PPMe PingPong home">
+            <span class="pp-brand-mark" aria-hidden="true">
+              <img src="logo/ppme512.png" alt="" width="34" height="34" />
+            </span>
+            <span class="pp-brand-text">PPMe <em>PingPong</em></span>
+          </a>
+
+          <div class="pp-header-right">
+            <div class="pp-segmented" role="group" aria-label="Difficulty">
+              <button
+                class="pp-seg-btn"
+                data-difficulty="easy"
+                type="button"
+                aria-pressed="false"
+                title="Half-speed beacons and a gentle ball — learn the angles."
+              >
+                Easy
+              </button>
+              <button
+                class="pp-seg-btn"
+                data-difficulty="normal"
+                type="button"
+                aria-pressed="true"
+                title="Balanced patrols for a proper shift."
+              >
+                Normal
+              </button>
+              <button
+                class="pp-seg-btn"
+                data-difficulty="hard"
+                type="button"
+                aria-pressed="false"
+                title="Small, fast beacons and a heavy ball."
+              >
+                Hard
+              </button>
+            </div>
+
+            <div class="pp-volume" id="volumeGroup" data-silent="false">
+              <button
+                class="pp-icon-btn"
+                id="muteBtn"
+                type="button"
+                aria-label="Mute sound"
+                aria-pressed="false"
+                title="Sound on (M)"
+              >
+                <svg
+                  id="soundOnIcon"
+                  aria-hidden="true"
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="M4 9.5v5h3.2l4.3 3.6V5.9L7.2 9.5H4Z" fill="currentColor" stroke="none" />
+                  <path d="M15.4 9.1a4.1 4.1 0 0 1 0 5.8" />
+                  <path d="M18.2 6.6a7.6 7.6 0 0 1 0 10.8" />
+                </svg>
+                <svg
+                  id="soundOffIcon"
+                  aria-hidden="true"
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  hidden
+                >
+                  <path d="M4 9.5v5h3.2l4.3 3.6V5.9L7.2 9.5H4Z" fill="currentColor" stroke="none" />
+                  <path d="m16.2 9.4 4.6 5.2" />
+                  <path d="m20.8 9.4-4.6 5.2" />
+                </svg>
+              </button>
+              <input
+                class="pp-volume-range"
+                id="volumeRange"
+                type="range"
+                min="0"
+                max="100"
+                step="5"
+                value="45"
+                aria-label="Game volume"
+                style="--vol: 45%"
+              />
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main class="pp-main">
+        <section class="pp-hero">
+          <div>
+            <p class="pp-kicker">
+              <span>PPMe Arcade</span>
+              <span class="pp-kicker-dot" aria-hidden="true"></span>
+              <span class="pp-kicker-muted">Free play · No download</span>
+            </p>
+            <h1 class="pp-title">
+              <span>Ping</span><span class="pp-title-accent">Pong</span>
+              <span class="pp-title-ball" aria-hidden="true"></span>
+            </h1>
+          </div>
+          <p class="pp-lede">
+            One paddle. Three moving beacons. Survive a full 60-second shift,
+            light every beacon, and chain hits for a high score. Tilt with the
+            mouse wheel or the dial to aim your return.
+          </p>
+        </section>
+
+        <div class="pp-layout">
+          <div class="pp-arena-col">
+            <div class="pp-hud" role="group" aria-label="Scoreboard">
+              <div class="pp-stat pp-stat-clock" data-tone="clock" id="clockStat">
+                <span class="pp-stat-label" id="clockLabel">Clock</span>
+                <strong class="pp-stat-value" id="clockValue">1:00.0</strong>
+              </div>
+              <div class="pp-stat" data-tone="score">
+                <span class="pp-stat-label">Score</span>
+                <strong class="pp-stat-value pp-score-line">
+                  <span id="scoreValue">0</span>
+                  <em class="pp-combo-chip" id="comboChip" data-active="false" title="Hit beacons within 6 seconds to raise the combo">×1</em>
+                </strong>
+              </div>
+              <div class="pp-stat pp-stat-beacons">
+                <span class="pp-stat-label">Beacons</span>
+                <strong class="pp-stat-value pp-beacon-pips" id="beaconPips" data-all="false" aria-label="0 of 3 beacons lit">
+                  <span class="pp-pip pp-pip-square" data-beacon="top" data-lit="false" title="Top beacon" aria-hidden="true"></span>
+                  <span class="pp-pip pp-pip-bar" data-beacon="left" data-lit="false" title="Left beacon" aria-hidden="true"></span>
+                  <span class="pp-pip pp-pip-bar" data-beacon="right" data-lit="false" title="Right beacon" aria-hidden="true"></span>
+                  <span class="pp-beacon-count" id="beaconCount">0/3</span>
+                </strong>
+              </div>
+              <div class="pp-stat">
+                <span class="pp-stat-label" id="bestLabel">Best<span class="pp-best-level"> · Normal</span></span>
+                <strong class="pp-stat-value" id="bestValue">—</strong>
+              </div>
+            </div>
+
+            <div class="pp-stage" id="stage" data-phase="idle">
+              <canvas
+                class="pp-canvas"
+                id="court"
+                tabindex="0"
+                role="img"
+                aria-label="PingPong court. One tilting paddle sits at the bottom. The ball drops from the moving top beacon. Hit the top square and the two vertical side beacons, survive 60 seconds, and light all three to win."
+              ></canvas>
+              <span class="pp-sr-only" id="announcer" role="status" aria-live="polite"></span>
+
+              <!-- Idle / start -->
+              <div class="pp-overlay pp-overlay-idle" id="idleOverlay">
+                <div class="pp-overlay-card">
+                  <p class="pp-eyebrow">
+                    <span class="pp-eyebrow-dot" aria-hidden="true"></span>
+                    Court open · <span id="idleLevel">Normal</span>
+                  </p>
+                  <h2 class="pp-overlay-title">Survive 1:00. <em>Light all 3.</em></h2>
+                  <p class="pp-overlay-copy">
+                    One tilting paddle, three moving beacons. Keep the ball off
+                    the floor for a full minute, hit the top square and both side
+                    bars, and win when the clock hits zero with all three lit.
+                  </p>
+                  <div class="pp-facts">
+                    <span class="pp-fact">
+                      <i style="background: #8ef7c9"></i>1 paddle · 3× ball
+                    </span>
+                    <span class="pp-fact">
+                      <i style="background: #ff7a3d"></i>Top + 2 side beacons
+                    </span>
+                    <span class="pp-fact">
+                      <i style="background: #e2ff5b"></i>Win at 1:00 with 3 lit
+                    </span>
+                  </div>
+                  <div class="pp-start-actions">
+                    <button class="pp-btn pp-btn-primary pp-btn-xl" id="startBtn" type="button">
+                      <svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="currentColor">
+                        <path d="M3 1.6v10.8a.6.6 0 0 0 .92.5l8.2-5.4a.6.6 0 0 0 0-1L3.92 1.1A.6.6 0 0 0 3 1.6Z" />
+                      </svg>
+                      Start shift
+                    </button>
+                    <button class="pp-btn pp-btn-ghost pp-btn-xl" id="autoStartBtn" type="button">
+                      <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="4" y="8" width="16" height="11" rx="3.5" />
+                        <path d="M12 4.5V8M8.5 13.5h.01M15.5 13.5h.01M9 19v1.5M15 19v1.5" />
+                        <circle cx="12" cy="3.5" r="1.2" fill="currentColor" stroke="none" />
+                      </svg>
+                      Auto play
+                    </button>
+                  </div>
+                  <p class="pp-overlay-hint">
+                    <kbd>Space</kbd> to start · auto-play begins if you wait
+                  </p>
+                </div>
+              </div>
+
+              <!-- Paused -->
+              <div class="pp-overlay pp-overlay-soft" id="pauseOverlay" role="dialog" aria-modal="true" aria-label="Game paused" hidden>
+                <div class="pp-overlay-card pp-overlay-card-compact">
+                  <p class="pp-eyebrow">
+                    <span class="pp-eyebrow-dot" aria-hidden="true"></span>
+                    Take a breath
+                  </p>
+                  <h2 class="pp-overlay-title">Paused</h2>
+                  <p class="pp-overlay-copy">The clock and the ball are waiting for you.</p>
+                  <div class="pp-result-actions pp-pause-actions">
+                    <button class="pp-btn pp-btn-primary" id="resumeBtn" type="button">
+                      <svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="currentColor">
+                        <path d="M3 1.6v10.8a.6.6 0 0 0 .92.5l8.2-5.4a.6.6 0 0 0 0-1L3.92 1.1A.6.6 0 0 0 3 1.6Z" />
+                      </svg>
+                      Resume rally
+                    </button>
+                    <button class="pp-btn pp-btn-ghost" id="pauseRestartBtn" type="button">
+                      Restart
+                    </button>
+                  </div>
+                  <p class="pp-overlay-hint"><kbd>P</kbd> or <kbd>Space</kbd> to resume</p>
+                </div>
+              </div>
+
+              <!-- Win -->
+              <div class="pp-overlay pp-overlay-result pp-overlay-win" id="winOverlay" hidden>
+                <div class="pp-overlay-card pp-result-card">
+                  <p class="pp-eyebrow pp-eyebrow-win">
+                    <span class="pp-eyebrow-dot" aria-hidden="true"></span>
+                    Shift clear
+                    <span class="pp-newbest" id="winNewBest" hidden>New best</span>
+                  </p>
+                  <h2 class="pp-overlay-title"><span class="pp-win-word">All 3 lit!</span></h2>
+                  <p class="pp-overlay-copy" id="winCopy">A full minute held and every beacon glowing.</p>
+                  <div class="pp-result-stats">
+                    <div class="pp-result-stat">
+                      <span>Time</span>
+                      <strong id="winTime">1:00.0</strong>
+                    </div>
+                    <div class="pp-result-stat">
+                      <span>Score</span>
+                      <strong id="winScore">0</strong>
+                    </div>
+                    <div class="pp-result-stat">
+                      <span>Best</span>
+                      <strong id="winBest">—</strong>
+                    </div>
+                  </div>
+                  <div class="pp-result-actions">
+                    <button class="pp-btn pp-btn-primary" id="winNextBtn" type="button">Next: Normal →</button>
+                    <button class="pp-btn pp-btn-ghost" id="winReplayBtn" type="button">Play again</button>
+                  </div>
+                  <p class="pp-overlay-hint" id="winHint"></p>
+                </div>
+              </div>
+
+              <!-- Game over -->
+              <div class="pp-overlay pp-overlay-result pp-overlay-lose" id="loseOverlay" hidden>
+                <div class="pp-overlay-card pp-result-card">
+                  <p class="pp-eyebrow pp-eyebrow-lose">
+                    <span class="pp-eyebrow-dot" aria-hidden="true"></span>
+                    Floor contact
+                  </p>
+                  <h2 class="pp-overlay-title pp-lose-title">Gravity wins this one.</h2>
+                  <p class="pp-overlay-copy" id="loseCopy">
+                    The beacons keep moving. Track the ball and light all three before it lands.
+                  </p>
+                  <div class="pp-result-stats">
+                    <div class="pp-result-stat">
+                      <span>Survived</span>
+                      <strong id="loseTime">0:00.0</strong>
+                    </div>
+                    <div class="pp-result-stat">
+                      <span>Score</span>
+                      <strong id="loseScore">0</strong>
+                    </div>
+                    <div class="pp-result-stat">
+                      <span>Best</span>
+                      <strong id="loseBest">—</strong>
+                    </div>
+                  </div>
+                  <div class="pp-result-actions">
+                    <button class="pp-btn pp-btn-primary" id="loseRetryBtn" type="button">
+                      <svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="currentColor">
+                        <path d="M3 1.6v10.8a.6.6 0 0 0 .92.5l8.2-5.4a.6.6 0 0 0 0-1L3.92 1.1A.6.6 0 0 0 3 1.6Z" />
+                      </svg>
+                      Try again
+                    </button>
+                  </div>
+                  <p class="pp-overlay-hint" id="loseHint"></p>
+                </div>
+              </div>
+            </div>
+
+            <div class="pp-below">
+              <p class="pp-status-line" id="statusLine">Normal: Balanced patrols. Survive 1:00 and light all three beacons to win.</p>
+              <div class="pp-below-right">
+                <div class="pp-keys" aria-hidden="true">
+                  <span class="pp-key-group">
+                    <kbd class="pp-key">←</kbd><kbd class="pp-key">→</kbd> slide
+                  </span>
+                  <span class="pp-key-group">
+                    <kbd class="pp-key">Q</kbd><kbd class="pp-key">E</kbd> tilt
+                  </span>
+                </div>
+                <button class="pp-mini-btn" id="autoToggleBtn" type="button" aria-pressed="false" aria-label="Turn on auto-play" title="Auto-play demo">
+                  <svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="4" y="8" width="16" height="11" rx="3.5" />
+                    <path d="M12 4.5V8M8.5 13.5h.01M15.5 13.5h.01M9 19v1.5M15 19v1.5" />
+                    <circle cx="12" cy="3.5" r="1.2" fill="currentColor" stroke="none" />
+                  </svg>
+                  <span id="autoToggleLabel">Auto</span>
+                </button>
+                <button class="pp-mini-btn" id="pauseBtn" type="button" aria-label="Pause game" hidden>
+                  <span class="pp-mini-icon" id="pauseBtnIcon" aria-hidden="true"></span>
+                  <span id="pauseBtnLabel">Pause</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Touch/mouse angle dial -->
+            <div class="pp-deck" aria-label="Paddle tilt control">
+              <div class="pp-deck-copy">
+                <span class="pp-deck-kicker">Tilt control</span>
+                <p class="pp-deck-hint">
+                  Drag the dial, scroll the mouse wheel over the court, or press
+                  <kbd>Q</kbd> / <kbd>E</kbd>. <kbd>R</kbd> resets flat. Slide by moving the pointer or dragging on the court.
+                </p>
+              </div>
+              <div class="pp-tilt-control" id="tiltControl" data-direction="flat">
+                <button
+                  class="pp-tilt-step"
+                  id="tiltLeftBtn"
+                  type="button"
+                  aria-label="Tilt paddle counter-clockwise"
+                  title="Tilt left (−5°)"
+                >
+                  ↺
+                </button>
+                <div
+                  class="pp-dial"
+                  id="tiltDial"
+                  role="slider"
+                  tabindex="0"
+                  aria-label="Paddle tilt angle"
+                  aria-valuemin="-65"
+                  aria-valuemax="65"
+                  aria-valuenow="0"
+                  aria-valuetext="Flat"
+                  title="Drag around the dial to tilt the paddle"
+                >
+                  <svg class="pp-dial-ticks" viewBox="0 0 64 64" aria-hidden="true">
+                    <circle cx="32" cy="32" r="29.5" fill="none" stroke="rgba(241,235,216,0.13)" stroke-width="1.5" />
+                    <g stroke="rgba(241,235,216,0.36)" stroke-width="1.5" stroke-linecap="round">
+                      <line x1="11.16" y1="22.28" x2="6.62" y2="20.17" />
+                      <line x1="15.74" y1="15.74" x2="12.20" y2="12.20" />
+                      <line x1="22.28" y1="11.16" x2="20.17" y2="6.62" />
+                      <line x1="32" y1="9" x2="32" y2="4" />
+                      <line x1="41.72" y1="11.16" x2="43.83" y2="6.62" />
+                      <line x1="48.26" y1="15.74" x2="51.80" y2="12.20" />
+                      <line x1="52.84" y1="22.28" x2="57.38" y2="20.17" />
+                    </g>
+                  </svg>
+                  <span class="pp-dial-needle" id="dialNeedle" aria-hidden="true"></span>
+                </div>
+                <button
+                  class="pp-tilt-step"
+                  id="tiltRightBtn"
+                  type="button"
+                  aria-label="Tilt paddle clockwise"
+                  title="Tilt right (+5°)"
+                >
+                  ↻
+                </button>
+                <div class="pp-tilt-readout">
+                  <span class="pp-tilt-value" id="tiltValue">0°</span>
+                  <span class="pp-tilt-state" id="tiltState">Flat · straight up</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <aside class="pp-side" aria-label="Mission and instructions">
+            <section class="pp-card pp-mission-card">
+              <div class="pp-card-head">
+                <div>
+                  <p class="pp-card-kicker">60-second shift</p>
+                  <h2 class="pp-card-title">Mission control</h2>
+                </div>
+                <span class="pp-chip" id="missionChip" data-all="false">0/3 lit</span>
+              </div>
+
+              <ul class="pp-mission-list">
+                <li class="pp-mission-item" id="missionClock" data-done="false">
+                  <span class="pp-mission-badge pp-mission-clock-icon" aria-hidden="true">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <circle cx="12" cy="13" r="8" />
+                      <path d="M12 9v4l2.5 1.5M9 2h6M12 2v3" />
+                    </svg>
+                  </span>
+                  <span class="pp-mission-text">
+                    <strong>Survive 1:00</strong>
+                    <small id="missionClockNote">The floor ends the shift early</small>
+                  </span>
+                  <span class="pp-mission-check" aria-hidden="true"></span>
+                </li>
+                <li class="pp-mission-item pp-mission-beacon" data-beacon="top" data-done="false">
+                  <span class="pp-mission-badge pp-mission-mark" aria-hidden="true"></span>
+                  <span class="pp-mission-text">
+                    <strong>Top beacon</strong>
+                    <small>100 pts · square patrolling the top 1/10</small>
+                  </span>
+                  <span class="pp-mission-check" aria-hidden="true"></span>
+                </li>
+                <li class="pp-mission-item pp-mission-beacon" data-beacon="left" data-done="false">
+                  <span class="pp-mission-badge pp-mission-mark" aria-hidden="true"></span>
+                  <span class="pp-mission-text">
+                    <strong>Left beacon</strong>
+                    <small>150 pts · vertical bar on the left wall</small>
+                  </span>
+                  <span class="pp-mission-check" aria-hidden="true"></span>
+                </li>
+                <li class="pp-mission-item pp-mission-beacon" data-beacon="right" data-done="false">
+                  <span class="pp-mission-badge pp-mission-mark" aria-hidden="true"></span>
+                  <span class="pp-mission-text">
+                    <strong>Right beacon</strong>
+                    <small>150 pts · vertical bar on the right wall</small>
+                  </span>
+                  <span class="pp-mission-check" aria-hidden="true"></span>
+                </li>
+              </ul>
+
+              <div class="pp-combo-panel" id="comboPanel" data-active="false">
+                <div class="pp-combo-head">
+                  <span class="pp-combo-label">Combo</span>
+                  <strong class="pp-combo-value" id="comboValue">×1</strong>
+                  <span class="pp-combo-hint" id="comboHint">Hit within 6s to chain</span>
+                </div>
+                <div class="pp-combo-bar" aria-hidden="true"><i id="comboFill"></i></div>
+              </div>
+
+              <p class="pp-mission-foot">
+                All beacons keep moving and never stop to wait. Active beacons
+                bounce the ball and then recharge before scoring again. Win when
+                the clock reaches 0:00 with all three lit — miss one and overtime
+                continues until every beacon is glowing.
+              </p>
+            </section>
+
+            <section class="pp-card">
+              <div class="pp-card-head">
+                <div>
+                  <p class="pp-card-kicker">How to rally</p>
+                  <h2 class="pp-card-title">Tilt, rally, ignite</h2>
+                </div>
+              </div>
+
+              <ol class="pp-steps">
+                <li>
+                  <span class="pp-step-num">1</span>
+                  <p>
+                    <strong>Slide the paddle.</strong> Move the mouse or finger
+                    across the court, or use A/D and ←/→.
+                  </p>
+                </li>
+                <li>
+                  <span class="pp-step-num">2</span>
+                  <p>
+                    <strong>Tilt to aim.</strong> Turn the dial or mouse wheel,
+                    or press Q/E. Clockwise tilt sends the ball right; anti-clockwise
+                    sends it left. Hit R to reset flat.
+                  </p>
+                </li>
+                <li>
+                  <span class="pp-step-num">3</span>
+                  <p>
+                    <strong>Light the beacons.</strong> Top square, left bar and
+                    right bar. Each hit scores and bounces the ball — switch up
+                    your tilt to chase whichever beacon is still dark.
+                  </p>
+                </li>
+              </ol>
+
+              <p class="pp-auto-note">
+                <span class="pp-auto-note-dot" aria-hidden="true"></span>
+                Leave the court idle for a few seconds, or choose Auto play, and
+                the game plays itself. Interact any time to take over.
+              </p>
+
+              <div class="pp-rule-chips" aria-label="Shift rules">
+                <span class="pp-rule-chip">
+                  <i style="background: #8ef7c9"></i>1 tilting paddle
+                </span>
+                <span class="pp-rule-chip">
+                  <i style="background: #ff7a3d"></i>3 moving beacons
+                </span>
+                <span class="pp-rule-chip">
+                  <i style="background: #e2ff5b"></i>60s shift
+                </span>
+                <span class="pp-rule-chip">
+                  <i style="background: #ff5d47"></i>Floor = game over
+                </span>
+              </div>
+            </section>
+          </aside>
+        </div>
+      </main>
+
+      <footer class="pp-footer">
+        <span>PPMe Arcade · PingPong · 60 Second Shift</span>
+        <span>One paddle · three beacons · sixty seconds.</span>
+      </footer>
+    </div>
+  </body>
+</html>

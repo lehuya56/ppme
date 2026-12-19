@@ -1,0 +1,15 @@
+{
+  "name": "ppme-pingpong",
+  "version": "1.0.0",
+  "private": true,
+  "description": "PPMe PingPong — 60 Second Shift: one tilting paddle, three moving beacons, score combos, auto-play and adjustable sound.",
+  "homepage": "https://lehuya56.github.io/ppme/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/lehuya56/ppme.git"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test tests/engine.test.js"
+  }
+}
