@@ -104,6 +104,8 @@
       'dialNeedle',
       'tiltValue',
       'tiltState',
+      'slidePad',
+      'slideThumb',
       'missionChip',
       'missionClock',
       'missionClockNote',
@@ -115,6 +117,7 @@
       el[id] = document.getElementById(id);
     });
 
+    el.page = document.querySelector('.pp-page');
     el.ctx = el.court.getContext('2d');
     el.diffBtns = Array.from(document.querySelectorAll('[data-difficulty]'));
     el.pipEls = Array.from(document.querySelectorAll('#beaconPips .pp-pip'));
@@ -139,6 +142,7 @@
 
   let targetTilt = 0;
   let lastTiltKey = '';
+  let lastSlideKey = '';
 
   let best = {};
   let muted = false;
@@ -157,6 +161,12 @@
     pendingX: null,
   };
   const dialState = { dragging: false, pointerId: -1 };
+  const slidePadState = {
+    dragging: false,
+    pointerId: -1,
+    active: false,
+    x: WORLD.width / 2,
+  };
 
   let audioCtx = null;
 
@@ -399,6 +409,7 @@
           volume: 0.052,
           endFrequency: pitch * 1.28,
         });
+        buzz(7);
       } else if (event.type === 'wall') {
         visuals.wallFlash[event.wall] = 1;
         const x =
@@ -510,6 +521,7 @@
           volume: 0.03,
           delay: 0.02,
         });
+        buzz(15 + Math.min(event.combo, 5) * 2);
 
         if (
           event.allLit &&
@@ -577,6 +589,7 @@
           delay: 0.18,
           endFrequency: 130.8,
         });
+        buzz([35, 35, 35]);
       } else if (event.type === 'win') {
         visuals.shake = 14;
         E.TARGET_ORDER.forEach(function (kind) {
@@ -641,6 +654,7 @@
           drag: 0.8,
         });
         playWinSound();
+        buzz([28, 32, 28, 32, 90]);
       } else if (event.type === 'floor') {
         visuals.wallFlash.floor = 1;
         visuals.shake = 10;
@@ -671,6 +685,7 @@
           spread: Math.PI * 1.05,
         });
         playLoseSound();
+        buzz(65);
       }
     }
   }
@@ -747,6 +762,20 @@
           : 'Sends left';
   }
 
+  function syncSlideUi(paddleX, force) {
+    if (!el.slidePad) return;
+    const fraction = clamp(paddleX / WORLD.width, 0, 1);
+    const key = fraction.toFixed(3);
+    if (!force && key === lastSlideKey) return;
+    lastSlideKey = key;
+    el.slidePad.style.setProperty('--slide-pos', (fraction * 100).toFixed(2) + '%');
+    el.slidePad.setAttribute('aria-valuenow', String(Math.round(fraction * 100)));
+    el.slidePad.setAttribute(
+      'aria-valuetext',
+      Math.round(fraction * 100) + '% across the court',
+    );
+  }
+
   function statusText() {
     const phase = state.status;
     const config = E.DIFFICULTY_CONFIGS[difficulty];
@@ -806,6 +835,21 @@
     const lit = E.litCount(s);
 
     el.stage.dataset.phase = phase;
+
+    // Phone play focus: collapse hero/side/footer while a shift is active or
+    // showing its result so the court and thumb controls stay on one screen.
+    const hadFocus = el.page.classList.contains('pp-focus');
+    const shouldFocus = phase !== 'idle';
+    el.page.classList.toggle('pp-focus', shouldFocus);
+    if (
+      shouldFocus &&
+      !hadFocus &&
+      window.matchMedia('(max-width: 640px)').matches
+    ) {
+      window.requestAnimationFrame(function () {
+        window.scrollTo(0, 0);
+      });
+    }
 
     el.diffBtns.forEach(function (btn) {
       btn.setAttribute(
@@ -996,6 +1040,24 @@
     pointer.pendingX = null;
     dialState.dragging = false;
     dialState.pointerId = -1;
+    slidePadState.dragging = false;
+    slidePadState.pointerId = -1;
+    slidePadState.active = false;
+    slidePadState.x = WORLD.width / 2;
+  }
+
+  function buzz(pattern) {
+    if (auto) return;
+    try {
+      const touchCapable =
+        'ontouchstart' in window ||
+        (navigator.maxTouchPoints && navigator.maxTouchPoints > 0);
+      if (touchCapable && typeof navigator.vibrate === 'function') {
+        navigator.vibrate(pattern);
+      }
+    } catch (error) {
+      // Haptics are optional.
+    }
   }
 
   function focusCanvas() {
@@ -1125,6 +1187,93 @@
     applyTiltValue(targetTilt + (delta > 0 ? step : -step));
   }
 
+  // ------------------------------------------------------------ slide pad
+
+  function canSlide() {
+    return Boolean(
+      state &&
+        !paused &&
+        (state.status === 'playing' || state.status === 'idle'),
+    );
+  }
+
+  function slidePadWorldX(event) {
+    const rect = el.slidePad.getBoundingClientRect();
+    const fraction = clamp((event.clientX - rect.left) / rect.width, 0, 1);
+    return fraction * WORLD.width;
+  }
+
+  function applySlideControl(worldX) {
+    if (!canSlide()) return;
+    const x = clamp(worldX, 0, WORLD.width);
+    if (state.status === 'playing') {
+      ensureAudio();
+      if (auto) stopAuto('Auto-play off. You have the paddle.');
+      slidePadState.active = true;
+      slidePadState.x = x;
+      keys.left = false;
+      keys.right = false;
+      pointer.inside = false;
+      pointer.pendingX = null;
+    } else {
+      slidePadState.active = true;
+      slidePadState.x = x;
+      state.paddle.x = clamp(
+        x,
+        E.paddleMinX(state.paddle),
+        E.paddleMaxX(state.paddle),
+      );
+      syncSlideUi(state.paddle.x, true);
+    }
+  }
+
+  function nudgeSlidePad(delta) {
+    if (!canSlide()) return;
+    const base =
+      state.status === 'playing' ? state.paddle.x : state.paddle.x;
+    applySlideControl(base + delta);
+  }
+
+  function onSlideDown(event) {
+    if (!canSlide()) return;
+    event.preventDefault();
+    ensureAudio();
+    slidePadState.dragging = true;
+    slidePadState.pointerId = event.pointerId;
+    try {
+      el.slidePad.setPointerCapture(event.pointerId);
+    } catch (error) {
+      // Pointer capture isn't available in every embedded browser.
+    }
+    applySlideControl(slidePadWorldX(event));
+    if (event.pointerType === 'mouse') {
+      try {
+        el.slidePad.focus({ preventScroll: true });
+      } catch (error) {
+        el.slidePad.focus();
+      }
+    }
+  }
+
+  function onSlideMove(event) {
+    if (!slidePadState.dragging || slidePadState.pointerId !== event.pointerId) {
+      return;
+    }
+    event.preventDefault();
+    applySlideControl(slidePadWorldX(event));
+  }
+
+  function onSlideUp(event) {
+    if (slidePadState.pointerId !== event.pointerId) return;
+    slidePadState.dragging = false;
+    slidePadState.pointerId = -1;
+    try {
+      el.slidePad.releasePointerCapture(event.pointerId);
+    } catch (error) {
+      // Ignore capture release failures.
+    }
+  }
+
   // ------------------------------------------------------------ game actions
 
   function startGame(overrideDifficulty, options) {
@@ -1149,6 +1298,7 @@
 
     syncUi(true);
     syncTiltUi(0, true);
+    syncSlideUi(state.paddle.x, true);
     setAnnouncement(
       isAuto
         ? 'Auto-play started. Wheel, dial, arrow key, or tap the court to take over.'
@@ -1174,6 +1324,7 @@
 
     syncUi(true);
     syncTiltUi(0, true);
+    syncSlideUi(state.paddle.x, true);
     setAnnouncement(
       E.DIFFICULTY_CONFIGS[nextDifficulty].label + ' level selected.',
     );
@@ -1325,6 +1476,7 @@
     pointer.pointerId = event.pointerId;
     // A very quick tap can release before the next frame; still apply its x.
     pointer.pendingX = pos.x;
+    slidePadState.active = false;
     keys.left = false;
     keys.right = false;
 
@@ -1348,9 +1500,11 @@
     if (pointer.pressed && pointer.pointerId === event.pointerId) {
       pointer.inside = true;
       pointer.x = pos.x;
+      slidePadState.active = false;
     } else if (event.pointerType === 'mouse') {
       pointer.inside = true;
       pointer.x = pos.x;
+      slidePadState.active = false;
     }
   }
 
@@ -1451,6 +1605,7 @@
         keys.left = true;
         pointer.inside = false;
         pointer.pendingX = null;
+        slidePadState.active = false;
         return;
       }
 
@@ -1460,6 +1615,7 @@
         keys.right = true;
         pointer.inside = false;
         pointer.pendingX = null;
+        slidePadState.active = false;
         return;
       }
       return;
@@ -1527,10 +1683,15 @@
       controls = autoPilot.controls(state);
       targetTilt = controls.tiltDeg;
     } else {
-      let pointerX = pointer.inside ? pointer.x : null;
-      if (pointer.pendingX !== null) {
-        pointerX = pointer.pendingX;
-        pointer.pendingX = null;
+      let pointerX;
+      if (slidePadState.active) {
+        pointerX = slidePadState.x;
+      } else {
+        pointerX = pointer.inside ? pointer.x : null;
+        if (pointer.pendingX !== null) {
+          pointerX = pointer.pendingX;
+          pointer.pendingX = null;
+        }
       }
       const moveDir = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
       controls = {
@@ -1582,6 +1743,7 @@
     R.updateVisuals(visuals, realDt);
     syncUi(false);
     syncTiltUi(state.paddle.tiltDeg, false);
+    syncSlideUi(state.paddle.x, false);
     draw(now / 1000);
     window.requestAnimationFrame(frame);
   }
@@ -1674,6 +1836,32 @@
 
     el.stage.addEventListener('wheel', onWheel, { passive: false });
 
+    // Touch slide pad (keeps the thumb off the court)
+    el.slidePad.addEventListener('pointerdown', onSlideDown);
+    el.slidePad.addEventListener('pointermove', onSlideMove);
+    el.slidePad.addEventListener('pointerup', onSlideUp);
+    el.slidePad.addEventListener('pointercancel', onSlideUp);
+    el.slidePad.addEventListener('keydown', function (event) {
+      if (!canSlide()) return;
+      const key = event.key;
+      let handled = true;
+      if (key === 'ArrowLeft' || key === 'ArrowDown') {
+        nudgeSlidePad(-48);
+      } else if (key === 'ArrowRight' || key === 'ArrowUp') {
+        nudgeSlidePad(48);
+      } else if (key === 'Home') {
+        applySlideControl(0);
+      } else if (key === 'End') {
+        applySlideControl(WORLD.width);
+      } else {
+        handled = false;
+      }
+      if (handled) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    });
+
     // Court slide controls
     el.court.addEventListener('pointerdown', onPointerDown);
     el.court.addEventListener('pointermove', onPointerMove);
@@ -1743,6 +1931,7 @@
     resizeCanvas();
     syncUi(true);
     syncTiltUi(0, true);
+    syncSlideUi(state.paddle.x, true);
     lastFrame = performance.now();
     window.requestAnimationFrame(frame);
     window.setInterval(idleAutoCheck, 500);

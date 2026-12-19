@@ -342,16 +342,36 @@
               </div>
             </div>
 
-            <!-- Touch/mouse angle dial -->
-            <div class="pp-deck" aria-label="Paddle tilt control">
+            <!-- Touch / mouse control deck: slide pad + tilt dial -->
+            <div class="pp-deck" aria-label="Paddle controls">
               <div class="pp-deck-copy">
-                <span class="pp-deck-kicker">Tilt control</span>
+                <span class="pp-deck-kicker">Touch console</span>
                 <p class="pp-deck-hint">
-                  Drag the dial, scroll the mouse wheel over the court, or press
-                  <kbd>Q</kbd> / <kbd>E</kbd>. <kbd>R</kbd> resets flat. Slide by moving the pointer or dragging on the court.
+                  Drag the slide pad or move across the court. Tilt with the
+                  dial, mouse wheel, or <kbd>Q</kbd> / <kbd>E</kbd>;
+                  <kbd>R</kbd> resets flat.
                 </p>
               </div>
-              <div class="pp-tilt-control" id="tiltControl" data-direction="flat">
+              <div class="pp-touch-controls">
+                <div class="pp-slide-control">
+                  <span class="pp-control-label">Slide paddle</span>
+                  <div
+                    class="pp-slide-pad"
+                    id="slidePad"
+                    role="slider"
+                    tabindex="0"
+                    aria-label="Paddle slide position"
+                    aria-valuemin="0"
+                    aria-valuemax="100"
+                    aria-valuenow="50"
+                    aria-valuetext="50% across the court"
+                    title="Drag to slide the paddle without covering the court"
+                  >
+                    <span class="pp-slide-rail" aria-hidden="true"></span>
+                    <span class="pp-slide-thumb" id="slideThumb" aria-hidden="true"></span>
+                  </div>
+                </div>
+                <div class="pp-tilt-control" id="tiltControl" data-direction="flat">
                 <button
                   class="pp-tilt-step"
                   id="tiltLeftBtn"
@@ -399,6 +419,7 @@
                 <div class="pp-tilt-readout">
                   <span class="pp-tilt-value" id="tiltValue">0°</span>
                   <span class="pp-tilt-state" id="tiltState">Flat · straight up</span>
+                </div>
                 </div>
               </div>
             </div>

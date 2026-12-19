@@ -40,7 +40,8 @@ The site is static and hosted by GitHub Pages from the `main` branch. `ppme.icoo
 
 | Input | Action |
 | --- | --- |
-| Move mouse over court, or drag a finger on court | Slide the paddle |
+| Drag the **slide pad** below the court | Slide the paddle with your thumb while the whole court stays visible |
+| Move mouse over court, or drag a finger on court | Slide the paddle (desktop / optional direct touch) |
 | `A` / `D` or `←` / `→` | Slide the paddle |
 | Mouse wheel over the court | Tilt the paddle (wheel down = clockwise/right, up = anti-clockwise/left) |
 | Drag around the **angle dial** below the court (mouse or touch) | Tilt the paddle to any angle from −65° to +65° |
@@ -63,6 +64,8 @@ Tilt clockwise (positive) to send a falling ball **right**; tilt anti-clockwise 
 - **Score & combo system:** base points per beacon, escalating multiplier, popups and a combo timer meter.
 - **Polished feedback:** milestone toasts (15s / 30s / 45s), hold-the-court callout once all three are lit, overtime court tint and alarm, hit bursts, screen shake, rising sound pitches, confetti finish.
 - **Auto-play:** click **Auto play** / **Auto**, or leave the court idle for about 9 seconds. The autopilot tracks the ball with a fixed-step controller, looks ahead with a range of tilt angles, lights missing beacons first, then maximises score. It plays full 60-second shifts, advances through difficulties and retries after a loss. Use mouse wheel, the dial, `Q`/`E`, an arrow key, `Esc`, or a tap on the court to take over instantly.
+- **Phone focus console:** on screens up to 640px the hero, side cards and footer collapse while a shift is active/resulting, so header + scoreboard + court + both thumb controls fit on one screen. The horizontal slide pad and circular tilt dial sit below the court, so fingers never cover the ball or beacons.
+- **Touch & haptics:** slide-pad/dial dragging works with mouse or touch, the slide pad has keyboard slider support, and supported phones get subtle vibration on paddle/beacon hits, overtime and win/loss.
 - **Fair frame-rate handling:** the browser loop runs fixed 120 Hz simulation steps so fast angled balls never slip past between slow animation frames.
 - **Accessible & responsive:** semantic controls, keyboard-operable dial (`role="slider"` with arrow keys/Home), live announcements, focus rings, reduced-motion support, compact mobile overlays and a 2×2 mobile scoreboard.
 - **Adjustable, quiet audio:** generated ping-pong tones at a 45% default with mute and volume persisted locally.
