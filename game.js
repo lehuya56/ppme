@@ -97,13 +97,8 @@
       'pauseBtn',
       'pauseBtnIcon',
       'pauseBtnLabel',
-      'tiltControl',
-      'tiltLeftBtn',
-      'tiltRightBtn',
-      'tiltDial',
-      'dialNeedle',
-      'tiltValue',
-      'tiltState',
+      'tiltBar',
+      'tiltBarThumb',
       'slidePad',
       'slideThumb',
       'missionChip',
@@ -160,7 +155,7 @@
     pointerId: -1,
     pendingX: null,
   };
-  const dialState = { dragging: false, pointerId: -1 };
+  const tiltBarState = { dragging: false, pointerId: -1 };
   const slidePadState = {
     dragging: false,
     pointerId: -1,
@@ -723,12 +718,8 @@
     refreshUi();
   }
 
-  function formatTiltValue(rounded) {
-    return (rounded > 0 ? '+' : '') + rounded + '°';
-  }
-
   function syncTiltUi(tilt, force) {
-    if (!state) return;
+    if (!state || !el.tiltBar) return;
     const clamped = clamp(
       Number.isFinite(tilt) ? tilt : 0,
       E.PADDLE_TILT_MIN,
@@ -740,26 +731,27 @@
     lastTiltKey = key;
 
     const direction = rounded > 0 ? 'right' : rounded < 0 ? 'left' : 'flat';
-    el.tiltDial.style.setProperty('--tilt', clamped.toFixed(1) + 'deg');
-    el.tiltDial.setAttribute('aria-valuenow', String(rounded));
-    el.tiltDial.setAttribute(
+    // Top of the vertical bar = -65° (sends left), bottom = +65° (right).
+    const fraction = clamp(
+      (clamped - E.PADDLE_TILT_MIN) /
+        (E.PADDLE_TILT_MAX - E.PADDLE_TILT_MIN),
+      0,
+      1,
+    );
+    el.tiltBar.style.setProperty(
+      '--tilt-pos',
+      (fraction * 100).toFixed(2) + '%',
+    );
+    el.tiltBar.setAttribute('aria-valuenow', String(rounded));
+    el.tiltBar.setAttribute(
       'aria-valuetext',
       rounded === 0
         ? 'Flat, sends the ball straight up'
-        : Math.abs(rounded) +
-            ' degrees ' +
-            (rounded > 0 ? 'clockwise' : 'anti-clockwise') +
-            ', sends the ball ' +
-            (rounded > 0 ? 'right' : 'left'),
+        : rounded < 0
+          ? Math.abs(rounded) + ' degrees left, sends the ball left'
+          : rounded + ' degrees right, sends the ball right',
     );
-    el.tiltControl.dataset.direction = direction;
-    el.tiltValue.textContent = formatTiltValue(rounded);
-    el.tiltState.textContent =
-      rounded === 0
-        ? 'Flat · straight up'
-        : rounded > 0
-          ? 'Sends right'
-          : 'Sends left';
+    el.tiltBar.dataset.direction = direction;
   }
 
   function syncSlideUi(paddleX, force) {
@@ -789,7 +781,7 @@
     if (paused) return 'Game paused. Resume whenever you are ready.';
     if (auto) {
       return phase === 'playing'
-        ? 'Auto-play is steering — wheel, dial, arrow key, or tap the court to take over.'
+        ? 'Auto-play is steering — wheel, tilt bar, arrow key, or tap the court to take over.'
         : 'Auto-play is on — the next shift starts automatically.';
     }
     if (phase === 'won') {
@@ -811,7 +803,7 @@
       );
     }
     if (state.serveTimer > 0) {
-      return 'Get ready — the ball drops straight down from the top beacon. Slide below it; tilt with the wheel or dial.';
+      return 'Get ready — the ball drops straight down from the top beacon. Slide below it; left bar up sends left, down sends right.';
     }
     if (state.time >= E.SHIFT_SECONDS) {
       return (
@@ -825,7 +817,7 @@
     if (lit === 3) {
       return 'All three beacons lit! Hold the court until the clock hits 1:00.';
     }
-    return 'Slide under the ball · wheel / dial / Q E tilts the paddle · light all three beacons before 1:00.';
+    return 'Slide under the ball · left bar tilts (up=left, down=right) · light all three beacons before 1:00.';
   }
 
   function refreshUi() {
@@ -989,7 +981,7 @@
             ' beacon' +
             (missing === 1 ? '' : 's') +
             ' stayed dark. Light every beacon in overtime to win.'
-          : 'The beacons keep moving. Track the ball, tilt with the wheel or dial, and light all three before it lands.';
+          : 'The beacons keep moving. Track the ball, tilt with the left bar or wheel, and light all three before it lands.';
       el.loseTime.textContent = E.formatTime(result.time);
       el.loseScore.textContent = formatScore(result.score);
       const loseBest = best[result.difficulty];
@@ -1038,8 +1030,8 @@
     pointer.pressed = false;
     pointer.pointerId = -1;
     pointer.pendingX = null;
-    dialState.dragging = false;
-    dialState.pointerId = -1;
+    tiltBarState.dragging = false;
+    tiltBarState.pointerId = -1;
     slidePadState.dragging = false;
     slidePadState.pointerId = -1;
     slidePadState.active = false;
@@ -1129,48 +1121,50 @@
     applyTiltValue(0);
   }
 
-  function dialAngleFromEvent(event) {
-    const rect = el.tiltDial.getBoundingClientRect();
-    const cx = rect.left + rect.width / 2;
-    const cy = rect.top + rect.height / 2;
-    const angle =
-      (Math.atan2(event.clientX - cx, -(event.clientY - cy)) * 180) / Math.PI;
-    return clamp(angle, E.PADDLE_TILT_MIN, E.PADDLE_TILT_MAX);
+  function tiltBarValueFromEvent(event) {
+    const rect = el.tiltBar.getBoundingClientRect();
+    const fraction = clamp((event.clientY - rect.top) / rect.height, 0, 1);
+    return (
+      E.PADDLE_TILT_MIN +
+      fraction * (E.PADDLE_TILT_MAX - E.PADDLE_TILT_MIN)
+    );
   }
 
-  function onDialDown(event) {
+  function onTiltBarDown(event) {
     if (!canTilt()) return;
     event.preventDefault();
     ensureAudio();
-    dialState.dragging = true;
-    dialState.pointerId = event.pointerId;
+    tiltBarState.dragging = true;
+    tiltBarState.pointerId = event.pointerId;
     try {
-      el.tiltDial.setPointerCapture(event.pointerId);
+      el.tiltBar.setPointerCapture(event.pointerId);
     } catch (error) {
       // Pointer capture is not available in every embedded browser.
     }
-    applyTiltValue(dialAngleFromEvent(event));
+    applyTiltValue(tiltBarValueFromEvent(event));
     if (event.pointerType === 'mouse') {
       try {
-        el.tiltDial.focus({ preventScroll: true });
+        el.tiltBar.focus({ preventScroll: true });
       } catch (error) {
-        el.tiltDial.focus();
+        el.tiltBar.focus();
       }
     }
   }
 
-  function onDialMove(event) {
-    if (!dialState.dragging || dialState.pointerId !== event.pointerId) return;
+  function onTiltBarMove(event) {
+    if (!tiltBarState.dragging || tiltBarState.pointerId !== event.pointerId) {
+      return;
+    }
     event.preventDefault();
-    applyTiltValue(dialAngleFromEvent(event));
+    applyTiltValue(tiltBarValueFromEvent(event));
   }
 
-  function onDialUp(event) {
-    if (dialState.pointerId !== event.pointerId) return;
-    dialState.dragging = false;
-    dialState.pointerId = -1;
+  function onTiltBarUp(event) {
+    if (tiltBarState.pointerId !== event.pointerId) return;
+    tiltBarState.dragging = false;
+    tiltBarState.pointerId = -1;
     try {
-      el.tiltDial.releasePointerCapture(event.pointerId);
+      el.tiltBar.releasePointerCapture(event.pointerId);
     } catch (error) {
       // Ignore capture release failures.
     }
@@ -1301,7 +1295,7 @@
     syncSlideUi(state.paddle.x, true);
     setAnnouncement(
       isAuto
-        ? 'Auto-play started. Wheel, dial, arrow key, or tap the court to take over.'
+        ? 'Auto-play started. Wheel, tilt bar, arrow key, or tap the court to take over.'
         : 'Shift started. Survive 60 seconds and light all three beacons.',
     );
     focusCanvas();
@@ -1340,8 +1334,10 @@
       keys.right = false;
       pointer.pressed = false;
       pointer.pointerId = -1;
-      dialState.dragging = false;
-      dialState.pointerId = -1;
+      tiltBarState.dragging = false;
+      tiltBarState.pointerId = -1;
+      slidePadState.dragging = false;
+      slidePadState.pointerId = -1;
       setAnnouncement('Game paused.');
     } else {
       setAnnouncement('Game resumed.');
@@ -1799,32 +1795,29 @@
       });
     });
 
-    // Tilt controls
-    el.tiltLeftBtn.addEventListener('click', function () {
-      nudgeTilt(-5);
-    });
-    el.tiltRightBtn.addEventListener('click', function () {
-      nudgeTilt(5);
-    });
-
-    el.tiltDial.addEventListener('pointerdown', onDialDown);
-    el.tiltDial.addEventListener('pointermove', onDialMove);
-    el.tiltDial.addEventListener('pointerup', onDialUp);
-    el.tiltDial.addEventListener('pointercancel', onDialUp);
-    el.tiltDial.addEventListener('keydown', function (event) {
+    // Vertical tilt bar (top = send left, bottom = send right)
+    el.tiltBar.addEventListener('pointerdown', onTiltBarDown);
+    el.tiltBar.addEventListener('pointermove', onTiltBarMove);
+    el.tiltBar.addEventListener('pointerup', onTiltBarUp);
+    el.tiltBar.addEventListener('pointercancel', onTiltBarUp);
+    el.tiltBar.addEventListener('keydown', function (event) {
       if (!state || paused) return;
       const key = event.key;
       let handled = true;
-      if (key === 'ArrowLeft' || key === 'ArrowDown') {
-        if (!event.repeat) nudgeTilt(-2);
-      } else if (key === 'ArrowRight' || key === 'ArrowUp') {
-        if (!event.repeat) nudgeTilt(2);
-      } else if (key === 'PageDown') {
-        if (!event.repeat) nudgeTilt(-12);
+      if (key === 'ArrowLeft' || key === 'ArrowUp') {
+        nudgeTilt(event.repeat ? -6 : -10);
+      } else if (key === 'ArrowRight' || key === 'ArrowDown') {
+        nudgeTilt(event.repeat ? 6 : 10);
       } else if (key === 'PageUp') {
-        if (!event.repeat) nudgeTilt(12);
-      } else if (key === 'Home' || key === '0') {
-        if (!event.repeat) resetTilt();
+        nudgeTilt(-25);
+      } else if (key === 'PageDown') {
+        nudgeTilt(25);
+      } else if (key === 'Home') {
+        applyTiltValue(E.PADDLE_TILT_MIN);
+      } else if (key === 'End') {
+        applyTiltValue(E.PADDLE_TILT_MAX);
+      } else if (key === '0') {
+        resetTilt();
       } else {
         handled = false;
       }

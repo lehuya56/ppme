@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#07110f" />
     <meta
       name="description"
-      content="PPMe PingPong — 60 Second Shift. One tilting paddle, three moving beacons. Survive a full minute, light the top and side beacons, chain combos and chase a high score."
+      content="PPMe PingPong — 60 Second Shift. One tilting paddle, three moving beacons. Survive a full minute, light the top and side beacons, chain combos and chase a high score. Two-thumb tilt and slide bars for phones."
     />
     <title>PPMe PingPong — 60 Second Shift</title>
     <link rel="icon" type="image/png" sizes="512x512" href="logo/ppme512.png" />
@@ -133,7 +133,7 @@
           <p class="pp-lede">
             One paddle. Three moving beacons. Survive a full 60-second shift,
             light every beacon, and chain hits for a high score. Tilt with the
-            mouse wheel or the dial to aim your return.
+            left bar, mouse wheel, or Q/E to aim your return.
           </p>
         </section>
 
@@ -342,84 +342,58 @@
               </div>
             </div>
 
-            <!-- Touch / mouse control deck: slide pad + tilt dial -->
+            <!-- Two-thumb console: vertical tilt bar (left) + short slide bar (right) -->
             <div class="pp-deck" aria-label="Paddle controls">
               <div class="pp-deck-copy">
-                <span class="pp-deck-kicker">Touch console</span>
+                <span class="pp-deck-kicker">Controls</span>
                 <p class="pp-deck-hint">
-                  Drag the slide pad or move across the court. Tilt with the
-                  dial, mouse wheel, or <kbd>Q</kbd> / <kbd>E</kbd>;
-                  <kbd>R</kbd> resets flat.
+                  Left bar tilts: up sends left, down sends right. Drag the
+                  shorter bar to slide. Mouse: move on the court, wheel to tilt,
+                  <kbd>Q</kbd> / <kbd>E</kbd>, <kbd>R</kbd> for flat.
                 </p>
               </div>
               <div class="pp-touch-controls">
+                <div class="pp-vtilt-control">
+                  <div
+                    class="pp-vtilt-bar"
+                    id="tiltBar"
+                    role="slider"
+                    tabindex="0"
+                    aria-label="Paddle angle, up sends the ball left and down sends it right"
+                    aria-valuemin="-65"
+                    aria-valuemax="65"
+                    aria-valuenow="0"
+                    aria-valuetext="Flat, sends the ball straight up"
+                    aria-orientation="vertical"
+                    data-direction="flat"
+                    title="Drag up to send the ball left, down to send it right"
+                  >
+                    <span class="pp-vtilt-rail" aria-hidden="true"></span>
+                    <span class="pp-vtilt-center" aria-hidden="true"></span>
+                    <span class="pp-vtilt-arrow pp-vtilt-arrow-left" aria-hidden="true">◀</span>
+                    <span class="pp-vtilt-arrow pp-vtilt-arrow-right" aria-hidden="true">▶</span>
+                    <span class="pp-vtilt-thumb" id="tiltBarThumb" aria-hidden="true"></span>
+                  </div>
+                </div>
                 <div class="pp-slide-control">
-                  <span class="pp-control-label">Slide paddle</span>
                   <div
                     class="pp-slide-pad"
                     id="slidePad"
                     role="slider"
                     tabindex="0"
                     aria-label="Paddle slide position"
+                    aria-orientation="horizontal"
                     aria-valuemin="0"
                     aria-valuemax="100"
                     aria-valuenow="50"
                     aria-valuetext="50% across the court"
-                    title="Drag to slide the paddle without covering the court"
+                    title="Drag to slide the paddle"
                   >
                     <span class="pp-slide-rail" aria-hidden="true"></span>
+                    <span class="pp-slide-arrow pp-slide-arrow-left" aria-hidden="true">◀</span>
+                    <span class="pp-slide-arrow pp-slide-arrow-right" aria-hidden="true">▶</span>
                     <span class="pp-slide-thumb" id="slideThumb" aria-hidden="true"></span>
                   </div>
-                </div>
-                <div class="pp-tilt-control" id="tiltControl" data-direction="flat">
-                <button
-                  class="pp-tilt-step"
-                  id="tiltLeftBtn"
-                  type="button"
-                  aria-label="Tilt paddle counter-clockwise"
-                  title="Tilt left (−5°)"
-                >
-                  ↺
-                </button>
-                <div
-                  class="pp-dial"
-                  id="tiltDial"
-                  role="slider"
-                  tabindex="0"
-                  aria-label="Paddle tilt angle"
-                  aria-valuemin="-65"
-                  aria-valuemax="65"
-                  aria-valuenow="0"
-                  aria-valuetext="Flat"
-                  title="Drag around the dial to tilt the paddle"
-                >
-                  <svg class="pp-dial-ticks" viewBox="0 0 64 64" aria-hidden="true">
-                    <circle cx="32" cy="32" r="29.5" fill="none" stroke="rgba(241,235,216,0.13)" stroke-width="1.5" />
-                    <g stroke="rgba(241,235,216,0.36)" stroke-width="1.5" stroke-linecap="round">
-                      <line x1="11.16" y1="22.28" x2="6.62" y2="20.17" />
-                      <line x1="15.74" y1="15.74" x2="12.20" y2="12.20" />
-                      <line x1="22.28" y1="11.16" x2="20.17" y2="6.62" />
-                      <line x1="32" y1="9" x2="32" y2="4" />
-                      <line x1="41.72" y1="11.16" x2="43.83" y2="6.62" />
-                      <line x1="48.26" y1="15.74" x2="51.80" y2="12.20" />
-                      <line x1="52.84" y1="22.28" x2="57.38" y2="20.17" />
-                    </g>
-                  </svg>
-                  <span class="pp-dial-needle" id="dialNeedle" aria-hidden="true"></span>
-                </div>
-                <button
-                  class="pp-tilt-step"
-                  id="tiltRightBtn"
-                  type="button"
-                  aria-label="Tilt paddle clockwise"
-                  title="Tilt right (+5°)"
-                >
-                  ↻
-                </button>
-                <div class="pp-tilt-readout">
-                  <span class="pp-tilt-value" id="tiltValue">0°</span>
-                  <span class="pp-tilt-state" id="tiltState">Flat · straight up</span>
-                </div>
                 </div>
               </div>
             </div>
@@ -511,9 +485,9 @@
                 <li>
                   <span class="pp-step-num">2</span>
                   <p>
-                    <strong>Tilt to aim.</strong> Turn the dial or mouse wheel,
-                    or press Q/E. Clockwise tilt sends the ball right; anti-clockwise
-                    sends it left. Hit R to reset flat.
+                    <strong>Tilt to aim.</strong> Drag the left vertical bar
+                    up to send the ball left or down to send it right. On
+                    desktop, use the mouse wheel or Q/E. Press R to reset flat.
                   </p>
                 </li>
                 <li>

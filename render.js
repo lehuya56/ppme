@@ -16,8 +16,6 @@
   const TARGET_ORDER = E.TARGET_ORDER;
   const SIDE_MIN_TOP = E.SIDE_MIN_TOP;
   const SIDE_MAX_TOP = E.SIDE_MAX_TOP;
-  const PADDLE_TILT_MIN = E.PADDLE_TILT_MIN;
-  const PADDLE_TILT_MAX = E.PADDLE_TILT_MAX;
   const SHIFT_SECONDS = E.SHIFT_SECONDS;
   const paddleEndpoints = E.paddleEndpoints;
 
@@ -841,8 +839,19 @@
     const cy = paddle.y;
     const ends = paddleEndpoints(paddle);
     const W = WORLD.width;
-    const rad = (paddle.tiltDeg * Math.PI) / 180;
     const pulse = (Math.sin(timeSec * 5) + 1) / 2;
+    const tiltingLeft = paddle.tiltDeg < -1.5;
+    const tiltingRight = paddle.tiltDeg > 1.5;
+    const color = tiltingLeft
+      ? '#5eead4'
+      : tiltingRight
+        ? '#ffd166'
+        : PALETTE.paddle;
+    const colorRgb = tiltingLeft
+      ? '94,234,212'
+      : tiltingRight
+        ? '255,209,102'
+        : PALETTE.paddleRgb;
 
     // Horizontal slide guide.
     ctx.save();
@@ -856,58 +865,22 @@
     ctx.stroke();
     ctx.restore();
 
-    // Tilt arc with tick marks and a moving needle highlight.
-    ctx.save();
-    ctx.lineCap = 'round';
-    const minRad = (PADDLE_TILT_MIN * Math.PI) / 180;
-    const maxRad = (PADDLE_TILT_MAX * Math.PI) / 180;
-    ctx.strokeStyle = 'rgba(' + PALETTE.creamRgb + ',0.16)';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(cx, cy, 35, minRad, maxRad);
-    ctx.stroke();
-
-    ctx.strokeStyle = 'rgba(' + PALETTE.creamRgb + ',0.28)';
-    ctx.lineWidth = 1.4;
-    [-60, -30, 0, 30, 60].forEach(function (deg) {
-      const a = (deg * Math.PI) / 180;
-      ctx.beginPath();
-      ctx.moveTo(cx + Math.cos(a) * 32.5, cy + Math.sin(a) * 32.5);
-      ctx.lineTo(cx + Math.cos(a) * 37.5, cy + Math.sin(a) * 37.5);
-      ctx.stroke();
-    });
-
-    if (Math.abs(paddle.tiltDeg) > 0.2) {
-      ctx.strokeStyle = PALETTE.paddle;
-      ctx.lineWidth = 3.2;
-      ctx.shadowColor = PALETTE.paddle;
-      ctx.shadowBlur = 10;
-      ctx.beginPath();
-      ctx.arc(cx, cy, 35, 0, rad, rad < 0);
-      ctx.stroke();
-      ctx.shadowBlur = 8;
-      ctx.fillStyle = '#f2fff9';
-      ctx.beginPath();
-      ctx.arc(cx + Math.cos(rad) * 35, cy + Math.sin(rad) * 35, 3.1, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.restore();
-
-    // Paddle line.
+    // Paddle line. Direction color replaces the old on-court degree meter:
+    // cyan sends left, gold sends right, mint is flat.
     ctx.save();
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
 
-    ctx.strokeStyle = 'rgba(' + PALETTE.paddleRgb + ',0.21)';
+    ctx.strokeStyle = 'rgba(' + colorRgb + ',0.22)';
     ctx.lineWidth = 24;
     ctx.beginPath();
     ctx.moveTo(ends.ax, ends.ay);
     ctx.lineTo(ends.bx, ends.by);
     ctx.stroke();
 
-    ctx.shadowColor = PALETTE.paddle;
+    ctx.shadowColor = color;
     ctx.shadowBlur = 16 + pulse * 5;
-    ctx.strokeStyle = PALETTE.paddle;
+    ctx.strokeStyle = color;
     ctx.lineWidth = 10;
     ctx.beginPath();
     ctx.moveTo(ends.ax, ends.ay);
@@ -930,24 +903,15 @@
     ctx.beginPath();
     ctx.arc(ends.bx, ends.by, 2.4, 0, Math.PI * 2);
     ctx.fill();
+    ctx.globalAlpha = 0.85;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 3.2, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(7,19,15,0.8)';
+    ctx.fill();
+    ctx.lineWidth = 1.4;
+    ctx.strokeStyle = color;
+    ctx.stroke();
     ctx.restore();
-
-    // Current tilt readout, clamped so it stays inside the court.
-    const roundedTilt = Math.round(paddle.tiltDeg);
-    const tiltText =
-      'TILT ' +
-      (roundedTilt > 0 ? '+' : '') +
-      roundedTilt +
-      '°';
-    const labelX = clamp(cx, 56, W - 56);
-    drawPill(ctx, labelX, cy + 50, tiltText, {
-      color: PALETTE.paddle,
-      background: 'rgba(7,19,15,0.9)',
-      border: 'rgba(' + PALETTE.paddleRgb + ',0.5)',
-      fontSize: 11.5,
-      height: 24,
-      paddingX: 11,
-    });
   }
 
   // ---------------------------------------------------------------- ball & effects
