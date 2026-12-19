@@ -6,7 +6,9 @@ One tilting paddle, three moving beacons, and a full minute to survive. Light th
 
 ## Play
 
-**Online (GitHub Pages):** https://lehuya56.github.io/ppme/
+**Online:** https://ppme.icoolpon.com/
+
+**Source:** https://github.com/lehuya56/ppme · **GitHub Pages fallback:** https://lehuya56.github.io/ppme/
 
 **Local — Option 1 — double-click `index.html`.** The game runs directly from the file in any modern browser.
 
@@ -18,15 +20,9 @@ npm start
 # open http://localhost:4173
 ```
 
-### Custom domain (`ppme.icoolpon.com`)
+### Deployment
 
-`icoolpon.com` DNS is hosted at GoDaddy, not Cloudflare, and no GoDaddy API credentials are stored on this machine. To put the GitHub Pages site on `ppme.icoolpon.com`, add this DNS record at GoDaddy and then enable the custom domain in GitHub Pages settings and add a `CNAME` file:
-
-| Type | Name | Value |
-| --- | --- | --- |
-| CNAME | `ppme` | `lehuya56.github.io` |
-
-(Existing `poker24.icoolpon.com` uses the same GitHub Pages CNAME pattern.)
+The site is static and hosted by GitHub Pages from the `main` branch. `ppme.icoolpon.com` is attached through the root `CNAME` file; at GoDaddy the record is `CNAME ppme → lehuya56.github.io` (the same pattern as `poker24.icoolpon.com`). Pushing to `main` redeploys automatically.
 
 ## How to play
 
